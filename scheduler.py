@@ -1,84 +1,134 @@
 import heapq
 from collections import defaultdict
 
-# 1. Define the lists extracted from the Google Spreadsheet
-# The keys are the list titles, and the values are the tasks inside them.
-raw_lists = {
-    'root': [
-        'get a job interview', 'succeed in the job interview', 'Java scheduler', 
-        'ANC', 'underwear', 'finance', 'other'
-    ],
-    'get a job interview': [
-        'apply', 'portfolio', 'extend CV', 'other'
-    ],
-    'extend CV': [
-        'english', 'java/springBoot certifications', 'projet Kotlin', 'other'
-    ],
-    'succeed job interview': [
-        "l'offre", 'entreprise', 'RH', 'technique', 'logique', 'CEO'
-    ],
-    'RH': [
-        'questions', 'soft skills'
-    ],
-    'technique': [
-        'coder', 'LCM', 'Python', 'CV'
-    ],
-    'coder': [
-        'Java', 'Spring Boot'
-    ],
-    'CEO': [
-        'négociation', 'soft skills'
-    ],
-    'soft skills': [
-        'communiquer régulièrement'
-    ],
-    'projet Kotlin': [
-        'infinite nested list', 'eye care scheduler', 'food planner', 'media sorting spreadsheet'
-    ],
-    'english': [
-        'english listen', 'english speak', 'english write'
-    ],
-    'english listen': [
-        'Gemini discussion', 'vocabulary'
-    ]
-}
+# ==========================================
+# 1. Mirrored Database
+# ==========================================
 
-# Mapping specific task names to their corresponding sub-list names 
-# (handling slight text differences from the sheet)
-sub_list_mapping = {
-    'get a job interview': 'get a job interview',
-    'succeed in the job interview': 'succeed job interview',
-    'extend CV': 'extend CV',
-    'RH': 'RH',
-    'technique': 'technique',
-    'coder': 'coder',
-    'CEO': 'CEO',
-    'soft skills': 'soft skills',
-    'projet Kotlin': 'projet Kotlin',
-    'english': 'english',
-    'english listen': 'english listen'
-}
-
-# 2. Build the task_db and list_db
-task_db = {}
-list_db = {}
-
-# Populate list_db with equal percentages
-for list_name, tasks in raw_lists.items():
-    equal_percentage = 100.0 / len(tasks)
-    list_db[list_name] = {
-        'tasks': [(task_name, equal_percentage) for task_name in tasks]
-    }
+task_db = {
+    # --- Root level tasks ---
+    "get a job interview": {"min_duration": 100, "sub_list_id": "get a job interview"},
+    "succeed in the job interview": {"min_duration": 100, "sub_list_id": "succeed in the job interview"},
+    "Java scheduler": {"min_duration": 100, "sub_list_id": None},
+    "ANC": {"min_duration": 100, "sub_list_id": None},
+    "underwear": {"min_duration": 100, "sub_list_id": None},
+    "finance": {"min_duration": 100, "sub_list_id": None},
+    "other": {"min_duration": 100, "sub_list_id": None},
     
-    # Populate task_db with minimum duration 100 and proper sub_list references
-    for task_name in tasks:
-        if task_name not in task_db:
-            task_db[task_name] = {
-                'min_duration': 100,
-                'sub_list_id': sub_list_mapping.get(task_name, None)
-            }
+    # --- get a job interview ---
+    "apply": {"min_duration": 100, "sub_list_id": None},
+    "portfolio": {"min_duration": 100, "sub_list_id": None},
+    "extend CV": {"min_duration": 100, "sub_list_id": "extend CV"},
+    
+    # --- extend CV ---
+    "english": {"min_duration": 100, "sub_list_id": "english"},
+    "java/springBoot certifications": {"min_duration": 100, "sub_list_id": None},
+    "projet Kotlin": {"min_duration": 100, "sub_list_id": "projet Kotlin"},
+    
+    # --- succeed in the job interview ---
+    "l'offre": {"min_duration": 100, "sub_list_id": None},
+    "entreprise": {"min_duration": 100, "sub_list_id": None},
+    "RH": {"min_duration": 100, "sub_list_id": "RH"},
+    "technique": {"min_duration": 100, "sub_list_id": "technique"},
+    "logique": {"min_duration": 100, "sub_list_id": None},
+    "CEO": {"min_duration": 100, "sub_list_id": "CEO"},
+    
+    # --- RH ---
+    "questions": {"min_duration": 100, "sub_list_id": None},
+    "soft skills": {"min_duration": 100, "sub_list_id": "soft skills"},
+    
+    # --- technique ---
+    "coder": {"min_duration": 100, "sub_list_id": "coder"},
+    "LCM": {"min_duration": 100, "sub_list_id": None},
+    "Python": {"min_duration": 100, "sub_list_id": None},
+    "CV": {"min_duration": 100, "sub_list_id": None},
+    
+    # --- coder ---
+    "Java": {"min_duration": 100, "sub_list_id": None},
+    "Spring Boot": {"min_duration": 100, "sub_list_id": None},
+    
+    # --- CEO ---
+    "négociation": {"min_duration": 100, "sub_list_id": None},
+    
+    # --- soft skills ---
+    "communiquer régulièrement": {"min_duration": 100, "sub_list_id": None},
+    
+    # --- projet Kotlin ---
+    "infinite nested list": {"min_duration": 100, "sub_list_id": None},
+    "eye care scheduler": {"min_duration": 100, "sub_list_id": None},
+    "food planner": {"min_duration": 100, "sub_list_id": None},
+    "media sorting spreadsheet": {"min_duration": 100, "sub_list_id": None},
+    
+    # --- english ---
+    "english listen": {"min_duration": 100, "sub_list_id": "english listen"},
+    "english speak": {"min_duration": 100, "sub_list_id": None},
+    "english write": {"min_duration": 100, "sub_list_id": None},
+    
+    # --- english listen ---
+    "Gemini discussion": {"min_duration": 100, "sub_list_id": None},
+    "vocabulary": {"min_duration": 100, "sub_list_id": None}
+}
 
-# --- Scheduler Functions (from previous step) ---
+list_db = {
+    "root": {
+        "decrease_factor": 0.75,
+        "tasks": [
+            "get a job interview", "succeed in the job interview", 
+            "Java scheduler", "ANC", "underwear", "finance", "other"
+        ]
+    },
+    "get a job interview": {
+        # Using a decrease factor of 0.75. 
+        # 'apply' gets the most time, 'portfolio' gets 75% of 'apply', etc.
+        "decrease_factor": 0.75,
+        "tasks": ["apply", "portfolio", "extend CV", "other"]
+    },
+    "extend CV": {
+        # Decrease factor of 0.5. Each item is half as important as the previous.
+        "decrease_factor": 0.5,
+        "tasks": ["java/springBoot certifications", "projet Kotlin", "english", "other"]
+    },
+    "succeed in the job interview": {
+        # Explicit Tuples are still supported!
+        "tasks": [
+            ("l'offre", 16.666),
+            ("entreprise", 16.666),
+            ("RH", 16.666),
+            ("technique", 16.666),
+            ("logique", 16.666),
+            ("CEO", 16.67)
+        ]
+    },
+    "RH": {
+        "tasks": ["questions", "soft skills"] # Equals 50/50 automatically
+    },
+    "technique": {
+        "decrease_factor": 0.8,
+        "tasks": ["coder", "LCM", "Python", "CV"]
+    },
+    "coder": {
+        "tasks": ["Java", "Spring Boot"]
+    },
+    "CEO": {
+        "tasks": ["négociation", "soft skills"]
+    },
+    "soft skills": {
+        "tasks": ["communiquer régulièrement"] # 100% automatically
+    },
+    "projet Kotlin": {
+        "tasks": ["infinite nested list", "eye care scheduler", "food planner", "media sorting spreadsheet"]
+    },
+    "english": {
+        "tasks": ["english listen", "english speak", "english write"]
+    },
+    "english listen": {
+        "tasks": ["Gemini discussion", "vocabulary"]
+    }
+}
+
+# ==========================================
+# 2. Scheduler Engine
+# ==========================================
 
 def calculate_global_weights(root_list_id, task_db, list_db):
     global_weights = defaultdict(float)
@@ -90,7 +140,34 @@ def calculate_global_weights(root_list_id, task_db, list_db):
         
         visited_lists.add(current_list_id)
         
-        for task_id, percentage in list_db[current_list_id]['tasks']:
+        list_data = list_db[current_list_id]
+        tasks_entry = list_data.get('tasks', [])
+        
+        if not tasks_entry:
+            parsed_tasks = []
+            
+        # 1. Determine if we are using explicit tuples or implicit strings
+        elif isinstance(tasks_entry[0], str):
+            factor = list_data.get('decrease_factor', 1.0)
+            n = len(tasks_entry)
+            
+            if factor == 1.0:
+                # Equal distribution
+                fractions = [1.0 / n] * n
+            else:
+                # Geometric progression sum: (1 - r^n) / (1 - r)
+                total_sum = (1 - factor**n) / (1 - factor)
+                fractions = [(factor**i) / total_sum for i in range(n)]
+                
+            # Combine the task IDs with their calculated percentages
+            parsed_tasks = [(task_id, fraction * 100) for task_id, fraction in zip(tasks_entry, fractions)]
+            
+        else:
+            # Explicit tuples provided: (task_id, percentage)
+            parsed_tasks = tasks_entry
+
+        # 2. Process the calculated list
+        for task_id, percentage in parsed_tasks:
             task = task_db[task_id]
             task_weight = current_weight * (percentage / 100.0)
             
@@ -113,7 +190,9 @@ def infinite_scheduler(global_weights, task_db):
     iteration_count = 0
     while True:
         virtual_time, task_id = heapq.heappop(pq)
-        duration = task_db[task_id]['min_duration']
+        
+        task = task_db[task_id]
+        duration = task['min_duration']
         
         yield task_id, duration
         
@@ -128,20 +207,19 @@ def infinite_scheduler(global_weights, task_db):
             iteration_count = 0
 
 # ==========================================
-# Execution
+# 3. Execution
 # ==========================================
+
 if __name__ == "__main__":
-    print("1. Calculating Global Weights from the Spreadsheet Data...\n")
+    print("1. Calculating Global Weights...")
     weights = calculate_global_weights('root', task_db, list_db)
     
-    # Sort weights descending for better readability
-    sorted_weights = sorted(weights.items(), key=lambda item: item[1], reverse=True)
-    for task_id, weight in sorted_weights:
-        print(f"Task '{task_id}': {weight*100:.2f}% global allocation")
+    for task_id, weight in sorted(weights.items(), key=lambda x: x[1], reverse=True):
+        print(f"Task '{task_id}': {weight*100:05.2f}% global allocation")
 
-    print("\n2. Starting Infinite Scheduler (Showing first 15 cycles)...\n")
+    print("\n2. Starting Infinite Scheduler (Showing first 15 cycles)...")
     scheduler = infinite_scheduler(weights, task_db)
     
     for i in range(15):
         scheduled_task, duration = next(scheduler)
-        print(f"Cycle {i+1} | Executing: '{scheduled_task}' for {duration} units.")
+        print(f"Cycle {i+1:02d}: Executing [{scheduled_task}] for {duration} units of time.")
